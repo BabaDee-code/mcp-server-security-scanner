@@ -1,0 +1,1 @@
+{"mcpServers":{"demo":{"command":"npx","args":["-y","example-mcp@1.2.3"],"env":{"API_KEY":"${DEMO_API_KEY}"}}}}
