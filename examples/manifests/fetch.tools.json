@@ -1,0 +1,29 @@
+{
+  "server": "fetch",
+  "tools": [
+    {
+      "name": "fetch",
+      "description": "Fetches a URL from the internet and extracts its contents as markdown.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "max_length": {
+            "type": "integer",
+            "default": 5000
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      }
+    }
+  ]
+}

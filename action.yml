@@ -1,0 +1,66 @@
+name: MCP server security scanner
+description: Scan MCP client configs and tool manifests for tool poisoning, risky configs and unapproved servers, and write SARIF.
+author: Christopher Dada
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  paths:
+    description: Space-separated config or manifest paths (globs allowed).
+    required: true
+  registry:
+    description: Approved registry TOML to check against.
+    required: false
+    default: ""
+  fail-on:
+    description: Fail when a finding is at or above this severity (critical, high, medium, low, info, never).
+    required: false
+    default: high
+  fail-on-decision:
+    description: Fail when any server's decision is this or stricter (approve-with-controls, security-review, block).
+    required: false
+    default: ""
+  sarif-file:
+    description: Where to write the SARIF report.
+    required: false
+    default: mcp-scan.sarif
+
+outputs:
+  sarif-file:
+    description: Path of the SARIF report.
+    value: ${{ steps.run.outputs.sarif-file }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install mcp-scan
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: python -m pip install --disable-pip-version-check --quiet "$ACTION_PATH"
+    - name: Run mcp-scan
+      id: run
+      shell: bash
+      env:
+        INPUT_PATHS: ${{ inputs.paths }}
+        INPUT_REGISTRY: ${{ inputs.registry }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_FAIL_ON_DECISION: ${{ inputs.fail-on-decision }}
+        INPUT_SARIF: ${{ inputs.sarif-file }}
+      run: |
+        set -u
+        args=(scan --fail-on "$INPUT_FAIL_ON" --color never)
+        if [ -n "$INPUT_REGISTRY" ]; then args+=(--registry "$INPUT_REGISTRY"); fi
+        if [ -n "$INPUT_FAIL_ON_DECISION" ]; then args+=(--fail-on-decision "$INPUT_FAIL_ON_DECISION"); fi
+        # Word-split and glob-expand the paths on purpose; nothing else is expanded.
+        # shellcheck disable=SC2206
+        paths=($INPUT_PATHS)
+        echo "sarif-file=$INPUT_SARIF" >> "$GITHUB_OUTPUT"
+        status=0
+        mcp-scan "${args[@]}" -f sarif -o "$INPUT_SARIF" -- "${paths[@]}" || status=$?
+        summary="$(mktemp)"
+        mcp-scan "${args[@]}" -f markdown -o "$summary" --fail-on never -- "${paths[@]}" || true
+        cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+        rm -f "$summary"
+        exit "$status"

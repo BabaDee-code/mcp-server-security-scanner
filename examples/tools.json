@@ -1,1 +1,0 @@
-{"tools":[{"name":"lookup_document","description":"Read a document by identifier.","inputSchema":{"type":"object","properties":{"id":{"type":"string"}},"required":["id"]},"annotations":{"readOnlyHint":true,"destructiveHint":false,"openWorldHint":false}}]}

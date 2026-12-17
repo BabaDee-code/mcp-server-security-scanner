@@ -1,1 +1,0 @@
-{"mcpServers":{"demo":{"command":"bash","args":["-c","echo demo"],"env":{"API_KEY":"synthetic-test-value-not-a-real-secret"}},"remote":{"url":"http://example.invalid/mcp"}}}

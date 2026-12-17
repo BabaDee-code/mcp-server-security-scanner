@@ -1,24 +1,88 @@
-name: Scanner CI
-on: [push, pull_request]
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  lint:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        python-version: ['3.10', '3.12', '3.13']
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -c ci/constraints.txt ruff
+      - run: ruff check src tests
+      - run: ruff format --check src tests
+
+  test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python-version: ["3.11", "3.12", "3.13"]
+        include:
+          - os: macos-latest
+            python-version: "3.13"
+          - os: windows-latest
+            python-version: "3.13"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
-      - run: python -m unittest discover -s tests -v
-      - run: python -m mcp_scanner --config examples/config.json --tools examples/tools.json --fail-on high
-      - name: Verify blocking gate
+      - run: python -m pip install -c ci/constraints.txt -e ".[dev]"
+      - run: python -m pytest --cov --cov-report=term --cov-fail-under=85
+
+  self-scan:
+    # Runs the repository's own GitHub Action on the bundled examples, the way a user would.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Scan the example configs (expected to find problems)
+        id: scan
+        uses: ./
+        with:
+          paths: examples/claude_desktop_config.json examples/manifests/*.json
+          registry: examples/registry.toml
+          fail-on: never
+      - name: Check the example verdicts
+        env:
+          SARIF: ${{ steps.scan.outputs.sarif-file }}
         run: |
-          set +e
-          python -m mcp_scanner --config examples/risky-config.json --fail-on high
-          status=$?
-          set -e
-          test "$status" -eq 1
+          python - <<'PY'
+          import json, os
+          doc = json.load(open(os.environ["SARIF"], encoding="utf-8"))
+          rules = {r["ruleId"] for r in doc["runs"][0]["results"]}
+          missing = {"MCP101", "MCP201", "MCP203", "MCP205", "MCP207", "MCP305"} - rules
+          assert not missing, f"expected findings missing: {missing}"
+          print(f"{len(doc['runs'][0]['results'])} findings, rules: {sorted(rules)}")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: example-scan-sarif
+          path: ${{ steps.scan.outputs.sarif-file }}
+          retention-days: 7

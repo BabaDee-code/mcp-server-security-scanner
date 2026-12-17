@@ -1,0 +1,43 @@
+# Approved MCP server registry.
+# Written by `mcp-scan approve`. Change it through code review.
+version = 1
+
+[servers."fetch"]
+tier = 2
+decision = "approve"
+owner = "platform-team"
+approved_by = "security-review"
+approved_on = "2026-12-15"
+source = "uvx mcp-server-fetch==2025.4.7"
+notes = "Egress goes through the corporate proxy."
+
+[servers."fetch".tools]
+"fetch" = "sha256:8c76f115c38654f618a992afb77b8f8be81dc8e2eb99e50e55949936b426e242"
+
+[servers."filesystem"]
+tier = 4
+decision = "security-review"
+owner = "platform-team"
+approved_by = "security-review"
+approved_on = "2026-12-15"
+source = "npx -y @modelcontextprotocol/server-filesystem@2025.8.21 /srv/projects"
+notes = "Read-only use only. Pin the package version and narrow the root before production. Run behind examples/policy.toml."
+allowed_tools = ["read_text_file", "list_directory"]
+
+[servers."filesystem".tools]
+"list_directory" = "sha256:9c3dffcb8e01473682ebfbc42aefbe8152493a01bc33d9a3585f22132a17de3d"
+"move_file" = "sha256:6fd70d42f40c0f82f575515f40e90f7102263b960ad5f7fa485168f45de1925b"
+"read_text_file" = "sha256:b62beb87c009af7c518a9e1a93d0af50de1006d989c80cf4d407540733bb4a8b"
+"write_file" = "sha256:acf2e59bc8263b92c3d5a3d4322a8f3abcd5c5e1a04acfc465c433b2f9d3536c"
+
+[servers."notes"]
+tier = 1
+decision = "approve"
+owner = "platform-team"
+approved_by = "security-review"
+approved_on = "2026-12-15"
+source = "node /opt/mcp/notes-server/dist/index.js --root /srv/notes"
+
+[servers."notes".tools]
+"count_words" = "sha256:6ea35513049ea84328dcbe19fab05a974b5c07d9231ddde7f2aa94592d3bd97d"
+"get_note" = "sha256:d626c58133440e7830d5ba5eccc9224df87471ad436e0689781813da921ffe45"

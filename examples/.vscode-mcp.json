@@ -1,0 +1,21 @@
+// VS Code workspace MCP config (JSON with comments).
+// Secrets come from an input prompt or the environment, so nothing is flagged here.
+{
+  "inputs": [
+    { "type": "promptString", "id": "jira-token", "description": "Jira API token", "password": true }
+  ],
+  "servers": {
+    "jira": {
+      "type": "http",
+      "url": "https://mcp.atlassian.example.com/v1/mcp",
+      "headers": { "Authorization": "Bearer ${input:jira-token}" },
+    },
+    "postgres-readonly": {
+      "type": "stdio",
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "--network", "mcp-db",
+               "ghcr.io/example/mcp-postgres@sha256:3f1c8e5b2a7d9c4e6f0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f6a7"],
+      "env": { "DATABASE_URL": "${env:READONLY_DATABASE_URL}" }
+    }
+  }
+}

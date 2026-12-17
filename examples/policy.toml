@@ -1,0 +1,15 @@
+# Runtime policy for the filesystem server, enforced by:
+#   mcp-scan proxy --policy examples/policy.toml --audit-log audit.jsonl -- npx -y @modelcontextprotocol/server-filesystem@2025.8.21 /srv/projects
+
+server = "filesystem"
+mode = "allowlist"                       # only listed tools are offered or callable
+allow = ["read_text_file", "list_directory"]
+registry = "registry.toml"               # also refuse tools whose definitions changed since approval
+log_arguments = false                    # audit log keeps a hash of the arguments, not the values
+
+[[arguments]]
+tool = "*"
+name = "path"
+allow_prefixes = ["/srv/projects/"]
+deny_patterns = ['(^|/)\.ssh(/|$)', '(^|/)\.env$', '(^|/)\.git/config$', '\.pem$']
+max_length = 512
